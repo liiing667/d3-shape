@@ -26,7 +26,8 @@ export default function() {
 
     for (const d of data) {
       for (i = 0, ++j; i < n; ++i) {
-        (sz[i][j] = [0, +value(d, sz[i].key, j, data)]).data = d;
+        const v = value(d, sz[i].key, j, data);
+        (sz[i][j] = [0, v == null ? NaN : +v]).data = d;
       }
     }
 
