@@ -205,3 +205,42 @@ it("pie.sort(f) sorts arcs by data per the specified comparator function f", () 
   ]);
   assert.strictEqual(p.sortValues(), null);
 });
+
+it("pie().padAngle(δ)(data) zero-value items do not consume padAngle or angular extent", () => {
+  const p = pie().sortValues(function(a, b) { return b - a; }).padAngle(0.02);
+  const arcs = p([0, 2, 0, 1]);
+  // Positive sectors must be continuous: value=2 from 0 to ~4.182, then value=1 from ~4.182 to 2π
+  const pos = arcs.filter(function(a) { return a.value > 0; }).sort(function(a, b) { return a.startAngle - b.startAngle; });
+  assert.strictEqual(pos.length, 2);
+  assert.strictEqual(pos[0].startAngle, 0);
+  assert.ok(Math.abs(pos[1].endAngle - 2 * Math.PI) < 1e-12);
+  assert.strictEqual(pos[0].endAngle, pos[1].startAngle);
+  assert.strictEqual(pos[0].padAngle, 0.02);
+  assert.strictEqual(pos[1].padAngle, 0.02);
+  // Zero-value items have no angular extent and padAngle = 0
+  arcs.filter(function(a) { return a.value === 0; }).forEach(function(a) {
+    assert.strictEqual(a.startAngle, a.endAngle);
+    assert.strictEqual(a.padAngle, 0);
+  });
+});
+
+it("pie().padAngle(δ)(data) zero-value items keep stable position in result", () => {
+  const arcs = pie().sortValues(function(a, b) { return b - a; }).padAngle(0.02)([0, 2, 0, 1]);
+  // Result must have 4 entries in original data order
+  assert.strictEqual(arcs.length, 4);
+  assert.strictEqual(arcs[0].data, 0);
+  assert.strictEqual(arcs[1].data, 2);
+  assert.strictEqual(arcs[2].data, 0);
+  assert.strictEqual(arcs[3].data, 1);
+  // index reflects sort position
+  assert.strictEqual(arcs[1].index, 0); // value=2 sorted first
+  assert.strictEqual(arcs[3].index, 1); // value=1 sorted second
+});
+
+it("pie().padAngle(δ)(data) positive-only padAngle behaviour unchanged", () => {
+  assert.deepStrictEqual(pie().padAngle(0.1)([1, 2, 3]), [
+    {data: 1, value: 1, index: 2, startAngle: 5.1859877559829880, endAngle: 6.2831853071795850, padAngle: 0.1},
+    {data: 2, value: 2, index: 1, startAngle: 3.0915926535897933, endAngle: 5.1859877559829880, padAngle: 0.1},
+    {data: 3, value: 3, index: 0, startAngle: 0.0000000000000000, endAngle: 3.0915926535897933, padAngle: 0.1}
+  ]);
+});

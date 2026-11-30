@@ -18,35 +18,54 @@ export default function() {
         j,
         k,
         sum = 0,
+        m = 0,
         index = new Array(n),
         arcs = new Array(n),
         a0 = +startAngle.apply(this, arguments),
         da = Math.min(tau, Math.max(-tau, endAngle.apply(this, arguments) - a0)),
         a1,
-        p = Math.min(Math.abs(da) / n, padAngle.apply(this, arguments)),
-        pa = p * (da < 0 ? -1 : 1),
+        p,
+        pa,
         v;
 
     for (i = 0; i < n; ++i) {
       if ((v = arcs[index[i] = i] = +value(data[i], i, data)) > 0) {
         sum += v;
+        ++m;
       }
     }
+
+    p = Math.min(m ? Math.abs(da) / m : 0, padAngle.apply(this, arguments));
+    pa = p * (da < 0 ? -1 : 1);
 
     // Optionally sort the arcs by previously-computed values or by data.
     if (sortValues != null) index.sort(function(i, j) { return sortValues(arcs[i], arcs[j]); });
     else if (sort != null) index.sort(function(i, j) { return sort(data[i], data[j]); });
 
     // Compute the arcs! They are stored in the original data's order.
-    for (i = 0, k = sum ? (da - n * pa) / sum : 0; i < n; ++i, a0 = a1) {
-      j = index[i], v = arcs[j], a1 = a0 + (v > 0 ? v * k : 0) + pa, arcs[j] = {
-        data: data[j],
-        index: i,
-        value: v,
-        startAngle: a0,
-        endAngle: a1,
-        padAngle: p
-      };
+    for (i = 0, k = sum ? (da - m * pa) / sum : 0; i < n; ++i, a0 = a1) {
+      j = index[i], v = arcs[j];
+      if (v > 0) {
+        a1 = a0 + v * k + pa;
+        arcs[j] = {
+          data: data[j],
+          index: i,
+          value: v,
+          startAngle: a0,
+          endAngle: a1,
+          padAngle: p
+        };
+      } else {
+        a1 = a0;
+        arcs[j] = {
+          data: data[j],
+          index: i,
+          value: v,
+          startAngle: a0,
+          endAngle: a1,
+          padAngle: 0
+        };
+      }
     }
 
     return arcs;
