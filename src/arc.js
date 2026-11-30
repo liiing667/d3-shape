@@ -137,6 +137,15 @@ export default function() {
         else da0 = 0, a00 = a10 = (a0 + a1) / 2;
         if ((da1 -= p1 * 2) > epsilon) p1 *= (cw ? 1 : -1), a01 += p1, a11 -= p1;
         else da1 = 0, a01 = a11 = (a0 + a1) / 2;
+
+      // When both rings collapse due to padding while the original sector
+      // has a non-zero angular extent, preserve the original sector to avoid
+      // producing a degenerate line segment (spike).
+      if (!(da0 > epsilon) && !(da1 > epsilon) && da > epsilon) {
+        da0 = da1 = da;
+        a00 = a01 = a0;
+        a10 = a11 = a1;
+      }
       }
 
       var x01 = r1 * cos(a01),
